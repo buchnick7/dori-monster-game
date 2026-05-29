@@ -2,13 +2,19 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1a1a2e">
 <title>מפלצת חמודה נגד המכשף המרושע</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { overscroll-behavior: none; touch-action: none; }
   body {
     font-family: 'Arial', sans-serif;
     background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
     min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -24,6 +30,7 @@
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
+    text-align: center;
   }
   .game-container {
     position: relative;
@@ -31,10 +38,112 @@
     border-radius: 15px;
     box-shadow: 0 0 40px rgba(255, 190, 11, 0.5);
     overflow: hidden;
+    width: 900px;
+    max-width: 100%;
   }
   canvas {
     display: block;
     background: linear-gradient(180deg, #87CEEB 0%, #98D8E8 60%, #B5E5C7 100%);
+    width: 100%;
+    height: auto;
+    aspect-ratio: 900 / 500;
+    touch-action: none;
+  }
+  /* Touch controls - hidden by default */
+  .touch-controls {
+    display: none;
+    position: absolute;
+    bottom: 10px;
+    left: 0;
+    right: 0;
+    justify-content: space-between;
+    padding: 0 15px;
+    z-index: 15;
+    pointer-events: none;
+  }
+  .touch-side {
+    display: flex;
+    gap: 12px;
+    pointer-events: auto;
+  }
+  .touch-btn {
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.25);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 3px solid rgba(255,255,255,0.6);
+    color: white;
+    font-size: 2em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    font-weight: bold;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+  }
+  .touch-btn:active, .touch-btn.pressed {
+    background: rgba(255, 190, 11, 0.6);
+    transform: scale(0.92);
+  }
+  .touch-btn.jump {
+    width: 85px;
+    height: 85px;
+    background: rgba(255, 0, 110, 0.4);
+  }
+  /* Mobile / touch styles */
+  @media (max-width: 900px), (pointer: coarse) {
+    body { padding: 0; justify-content: flex-start; }
+    h1 {
+      font-size: 1.1em;
+      margin: 8px 5px;
+      padding: 0 5px;
+    }
+    .game-container {
+      width: 100vw;
+      height: calc(100vh - 60px);
+      height: calc(100dvh - 60px);
+      border-radius: 0;
+      border: none;
+      max-width: 100%;
+      box-shadow: none;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      aspect-ratio: auto;
+      object-fit: contain;
+    }
+    .instructions { display: none; }
+    .touch-controls { display: flex; }
+    .hud { font-size: 1em; top: 8px; left: 8px; right: 8px; }
+    .hud-item { padding: 5px 10px; }
+    .overlay h2 { font-size: 1.8em; }
+    .overlay p { font-size: 0.95em; }
+    .level-grid { max-width: 95vw; gap: 10px; }
+    .level-btn { padding: 12px; }
+    .level-emoji { font-size: 1.8em; }
+    .level-title { font-size: 1.1em; }
+    .level-age { font-size: 0.85em; }
+    .shop-grid {
+      grid-template-columns: repeat(2, 1fr);
+      max-width: 95vw;
+      max-height: 60vh;
+    }
+    .btn { padding: 10px 20px; font-size: 1.1em; }
+    .small-btn { padding: 8px 15px; font-size: 1em; }
+  }
+  /* Landscape phone */
+  @media (max-height: 500px) and (pointer: coarse) {
+    h1 { display: none; }
+    .game-container { height: 100vh; height: 100dvh; }
+    .overlay h2 { font-size: 1.4em; margin-bottom: 8px; }
+    .overlay p { font-size: 0.85em; margin-bottom: 8px; }
+    .touch-btn { width: 60px; height: 60px; font-size: 1.6em; }
+    .touch-btn.jump { width: 70px; height: 70px; }
   }
   .hud {
     position: absolute;
@@ -195,6 +304,15 @@
       <div class="hud-item">⭐ <span id="score">0</span></div>
       <div class="hud-item">❤️ <span id="lives">3</span></div>
       <div class="hud-item">🎯 <span id="level">שלב 1</span></div>
+    </div>
+    <div class="touch-controls" id="touchControls">
+      <div class="touch-side">
+        <div class="touch-btn" id="btnLeft">◀</div>
+        <div class="touch-btn" id="btnRight">▶</div>
+      </div>
+      <div class="touch-side">
+        <div class="touch-btn jump" id="btnJump">⤴</div>
+      </div>
     </div>
     <div class="overlay" id="startScreen">
       <div class="wallet-display">💰 ארנק: <span id="walletDisplay">0</span></div>
@@ -381,6 +499,35 @@ document.addEventListener('keydown', e => {
   }
 });
 document.addEventListener('keyup', e => { keys[e.key] = false; });
+
+// Touch controls
+function setupTouchButton(id, keyName) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const press = (e) => {
+    e.preventDefault();
+    keys[keyName] = true;
+    el.classList.add('pressed');
+  };
+  const release = (e) => {
+    e.preventDefault();
+    keys[keyName] = false;
+    el.classList.remove('pressed');
+  };
+  el.addEventListener('touchstart', press, {passive: false});
+  el.addEventListener('touchend', release, {passive: false});
+  el.addEventListener('touchcancel', release, {passive: false});
+  el.addEventListener('mousedown', press);
+  el.addEventListener('mouseup', release);
+  el.addEventListener('mouseleave', release);
+}
+setupTouchButton('btnLeft', 'ArrowLeft');
+setupTouchButton('btnRight', 'ArrowRight');
+setupTouchButton('btnJump', 'ArrowUp');
+
+// Prevent scroll/zoom on canvas
+canvas.addEventListener('touchstart', e => e.preventDefault(), {passive: false});
+canvas.addEventListener('touchmove', e => e.preventDefault(), {passive: false});
 
 // Platforms
 let platforms = [];

@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>מפלצת חמודה נגד המכשף המרושע</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Arial', sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    color: white;
+  }
+  h1 {
+    font-size: 2.2em;
+    margin-bottom: 15px;
+    text-shadow: 3px 3px 0 #ff006e, 6px 6px 0 rgba(0,0,0,0.3);
+    background: linear-gradient(90deg, #ffbe0b, #fb5607, #ff006e, #8338ec, #3a86ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .game-container {
+    position: relative;
+    border: 6px solid #ffbe0b;
+    border-radius: 15px;
+    box-shadow: 0 0 40px rgba(255, 190, 11, 0.5);
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    background: linear-gradient(180deg, #87CEEB 0%, #98D8E8 60%, #B5E5C7 100%);
+  }
+  .hud {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    right: 15px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 1.3em;
+    font-weight: bold;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+    pointer-events: none;
+    z-index: 10;
+  }
+  .hud-item {
+    background: rgba(0,0,0,0.4);
+    padding: 8px 15px;
+    border-radius: 20px;
+    border: 2px solid white;
+  }
+  .instructions {
+    margin-top: 15px;
+    font-size: 1em;
+    text-align: center;
+    background: rgba(255,255,255,0.1);
+    padding: 12px 25px;
+    border-radius: 15px;
+    border: 2px solid rgba(255,255,255,0.3);
+  }
+  .overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,0.75);
+    z-index: 20;
+    text-align: center;
+    padding: 20px;
+  }
+  .overlay h2 {
+    font-size: 3em;
+    margin-bottom: 20px;
+    text-shadow: 3px 3px 0 #ff006e;
+  }
+  .overlay p {
+    font-size: 1.3em;
+    margin-bottom: 25px;
+    max-width: 500px;
+    line-height: 1.5;
+  }
+  .btn {
+    background: linear-gradient(135deg, #ff006e, #8338ec);
+    color: white;
+    border: none;
+    padding: 15px 40px;
+    font-size: 1.4em;
+    font-weight: bold;
+    border-radius: 30px;
+    cursor: pointer;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+    transition: transform 0.2s;
+    font-family: inherit;
+  }
+  .btn:hover { transform: scale(1.05); }
+  .btn:active { transform: scale(0.95); }
+  .hidden { display: none !important; }
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+    max-width: 480px;
+    margin-top: 10px;
+  }
+  .level-btn {
+    background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05));
+    border: 3px solid white;
+    border-radius: 20px;
+    padding: 20px;
+    cursor: pointer;
+    color: white;
+    font-family: inherit;
+    transition: transform 0.2s, box-shadow 0.2s;
+    text-align: center;
+  }
+  .level-btn:hover { transform: scale(1.05); box-shadow: 0 5px 20px rgba(255,255,255,0.3); }
+  .level-btn.easy { border-color: #80ed99; background: linear-gradient(135deg, #38a169, #2f855a); }
+  .level-btn.medium { border-color: #ffd23f; background: linear-gradient(135deg, #f6ad55, #ed8936); }
+  .level-btn.hard { border-color: #ff6b35; background: linear-gradient(135deg, #e53e3e, #c53030); }
+  .level-btn.boss { border-color: #ff006e; background: linear-gradient(135deg, #8338ec, #3a0ca3); }
+  .level-emoji { font-size: 2.5em; }
+  .level-title { font-size: 1.4em; font-weight: bold; margin-top: 5px; }
+  .level-age { font-size: 1em; opacity: 0.9; margin-top: 3px; }
+  .small-btn { padding: 10px 25px; font-size: 1.1em; }
+  .wallet-display {
+    background: linear-gradient(135deg, #ffd700, #ff9500);
+    color: #4a3500;
+    padding: 8px 20px;
+    border-radius: 20px;
+    font-weight: bold;
+    font-size: 1.2em;
+    margin-bottom: 15px;
+    border: 3px solid #fff;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+  }
+  .shop-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    max-width: 600px;
+    margin-top: 10px;
+    max-height: 400px;
+    overflow-y: auto;
+    padding: 10px;
+  }
+  .monster-card {
+    background: rgba(255,255,255,0.1);
+    border: 3px solid white;
+    border-radius: 15px;
+    padding: 12px;
+    cursor: pointer;
+    color: white;
+    transition: transform 0.2s;
+    text-align: center;
+    font-family: inherit;
+  }
+  .monster-card:hover { transform: scale(1.05); }
+  .monster-card.owned { border-color: #80ed99; }
+  .monster-card.selected { border-color: #ffd700; background: rgba(255,215,0,0.2); box-shadow: 0 0 20px rgba(255,215,0,0.5); }
+  .monster-card.locked { opacity: 0.7; }
+  .monster-preview { width: 70px; height: 70px; margin: 0 auto; }
+  .monster-name { font-weight: bold; margin-top: 5px; font-size: 1em; }
+  .monster-price { font-size: 0.9em; margin-top: 3px; }
+  .monster-action {
+    background: rgba(0,0,0,0.3);
+    border: 2px solid white;
+    color: white;
+    padding: 5px 10px;
+    border-radius: 10px;
+    margin-top: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.85em;
+    font-weight: bold;
+  }
+  .monster-action.buy { background: #38a169; }
+  .monster-action.buy:disabled { background: #555; cursor: not-allowed; }
+  .monster-action.select { background: #3a86ff; }
+  .monster-action.equipped { background: #ffd700; color: #4a3500; }
+</style>
+</head>
+<body>
+  <h1>🐾 מפלצת חמודה נגד המכשף המרושע 🧙‍♂️</h1>
+  <div class="game-container">
+    <canvas id="game" width="900" height="500"></canvas>
+    <div class="hud">
+      <div class="hud-item">⭐ <span id="score">0</span></div>
+      <div class="hud-item">❤️ <span id="lives">3</span></div>
+      <div class="hud-item">🎯 <span id="level">שלב 1</span></div>
+    </div>
+    <div class="overlay" id="startScreen">
+      <div class="wallet-display">💰 ארנק: <span id="walletDisplay">0</span></div>
+      <h2>🎮 בחרי רמת קושי</h2>
+      <p style="font-size: 0.95em;">↔️ חיצים = תנועה &nbsp; | &nbsp; ⬆️ או רווח = קפיצה</p>
+      <div class="level-grid">
+        <button class="level-btn easy" onclick="startGame(1, false)">
+          <div class="level-emoji">🌱</div>
+          <div class="level-title">קל</div>
+          <div class="level-age">גילאי 3-6</div>
+        </button>
+        <button class="level-btn medium" onclick="startGame(2, false)">
+          <div class="level-emoji">🌟</div>
+          <div class="level-title">בינוני</div>
+          <div class="level-age">גילאי 7-10</div>
+        </button>
+        <button class="level-btn hard" onclick="startGame(3, false)">
+          <div class="level-emoji">🔥</div>
+          <div class="level-title">קשה</div>
+          <div class="level-age">גילאי 11-14</div>
+        </button>
+        <button class="level-btn boss" onclick="startGame(4, false)">
+          <div class="level-emoji">👑</div>
+          <div class="level-title">בוס</div>
+          <div class="level-age">קרב סופי</div>
+        </button>
+      </div>
+      <div style="display:flex; gap:15px; margin-top:20px; flex-wrap:wrap; justify-content:center;">
+        <button class="btn small-btn" onclick="openTraining()">🏋️ מצב אימון</button>
+        <button class="btn small-btn" onclick="openShop()">🛍️ חנות מפלצות</button>
+      </div>
+    </div>
+    <div class="overlay hidden" id="trainingScreen">
+      <h2>🏋️ מצב אימון</h2>
+      <p>אינסוף לבבות! אבל בלי כסף ובלי שמירת ניקוד</p>
+      <p style="font-size: 0.95em;">בחרי שלב לתרגל:</p>
+      <div class="level-grid">
+        <button class="level-btn easy" onclick="startGame(1, true)">
+          <div class="level-emoji">🌱</div><div class="level-title">קל</div>
+        </button>
+        <button class="level-btn medium" onclick="startGame(2, true)">
+          <div class="level-emoji">🌟</div><div class="level-title">בינוני</div>
+        </button>
+        <button class="level-btn hard" onclick="startGame(3, true)">
+          <div class="level-emoji">🔥</div><div class="level-title">קשה</div>
+        </button>
+        <button class="level-btn boss" onclick="startGame(4, true)">
+          <div class="level-emoji">👑</div><div class="level-title">בוס</div>
+        </button>
+      </div>
+      <button class="btn small-btn" style="margin-top:20px;" onclick="backToMenu()">↩️ חזרה</button>
+    </div>
+    <div class="overlay hidden" id="shopScreen">
+      <div class="wallet-display">💰 ארנק: <span id="walletShop">0</span></div>
+      <h2>🛍️ חנות מפלצות</h2>
+      <p>בחרי או קני מפלצת חמודה!</p>
+      <div class="shop-grid" id="shopGrid"></div>
+      <button class="btn small-btn" style="margin-top:20px;" onclick="backToMenu()">↩️ חזרה</button>
+    </div>
+    <div class="overlay hidden" id="winScreen">
+      <h2>🎉 ניצחת! 🎉</h2>
+      <p>כל הכבוד! עברת את השלב בהצלחה!</p>
+      <p>הניקוד שלך: <span id="finalScore">0</span></p>
+      <p style="color: #ffd700;" id="earnedDisplay"></p>
+      <div style="display:flex; gap:15px; flex-wrap:wrap; justify-content:center;">
+        <button class="btn" onclick="resetGame()">🔄 שחקי שוב</button>
+        <button class="btn" onclick="backToMenu()">🏠 בחירת שלב</button>
+      </div>
+    </div>
+    <div class="overlay hidden" id="loseScreen">
+      <h2>😢 אופס!</h2>
+      <p>המפלצת נפצעה. בואי ננסה שוב!</p>
+      <div style="display:flex; gap:15px; flex-wrap:wrap; justify-content:center;">
+        <button class="btn" onclick="resetGame()">🔄 ניסיון נוסף</button>
+        <button class="btn" onclick="backToMenu()">🏠 בחירת שלב</button>
+      </div>
+    </div>
+  </div>
+  <div class="instructions">
+    💡 טיפ: קפצי על הראש של המכשף 3 פעמים כדי לנצח אותו!
+  </div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = canvas.width;
+const H = canvas.height;
+
+// Game state
+let gameRunning = false;
+let score = 0;
+let lives = 3;
+let level = 1;
+let cameraX = 0;
+let levelWidth = 3000;
+let trainingMode = false;
+
+// Monster definitions: each has body color, belly color, horn color, name, price
+const MONSTERS = {
+  purple:    {name: 'ליליה',   price: 0,    body: '#9d4edd', belly: '#e0aaff', horn: '#ffafcc', foot: '#7b2cbf', cheek: '#ff69b4'},
+  pink:      {name: 'פינקי',   price: 30,   body: '#ff6b9d', belly: '#ffd1dc', horn: '#fff',    foot: '#d63384', cheek: '#ff006e'},
+  blue:      {name: 'מימי',    price: 50,   body: '#3a86ff', belly: '#a0c4ff', horn: '#fff',    foot: '#1e40af', cheek: '#00bbf9'},
+  green:     {name: 'גרין',    price: 70,   body: '#52b788', belly: '#b7e4c7', horn: '#ffd23f', foot: '#2d6a4f', cheek: '#ff6b35'},
+  red:       {name: 'רובי',    price: 100,  body: '#e63946', belly: '#ffb3ba', horn: '#ffd23f', foot: '#8b0000', cheek: '#ff006e'},
+  orange:    {name: 'תפוז',    price: 120,  body: '#ff8c42', belly: '#ffd6a8', horn: '#fff',    foot: '#cc4400', cheek: '#ff006e'},
+  yellow:    {name: 'שמש',     price: 140,  body: '#ffd23f', belly: '#fff8b8', horn: '#fff',    foot: '#cc9900', cheek: '#ff6b35'},
+  cyan:      {name: 'טורקי',   price: 160,  body: '#06d6a0', belly: '#b8f5e0', horn: '#fff',    foot: '#048a6f', cheek: '#00bbf9'},
+  mint:      {name: 'מנטה',    price: 180,  body: '#a8e6cf', belly: '#f0fff5', horn: '#fff',    foot: '#5fa885', cheek: '#ff69b4'},
+  peach:     {name: 'אפרסק',   price: 200,  body: '#ffb3ba', belly: '#fff0f0', horn: '#ff006e', foot: '#cc6677', cheek: '#ff006e'},
+  lavender:  {name: 'לבנדר',   price: 220,  body: '#c8a2c8', belly: '#f0e6f0', horn: '#fff',    foot: '#8a648a', cheek: '#ff69b4'},
+  coral:     {name: 'אלמוג',   price: 240,  body: '#ff7f50', belly: '#ffd4c0', horn: '#fff',    foot: '#cc5533', cheek: '#ff006e'},
+  candy:     {name: 'סוכרייה', price: 260,  body: 'candy',   belly: '#fff',    horn: '#fff',    foot: '#d63384', cheek: '#ff006e'},
+  bubblegum: {name: 'מסטיק',   price: 280,  body: '#ff69b4', belly: '#ffe0f0', horn: '#a0e8ff', foot: '#cc3388', cheek: '#a0e8ff'},
+  ocean:     {name: 'ים',      price: 300,  body: 'ocean',   belly: '#a0e8ff', horn: '#fff',    foot: '#003566', cheek: '#00bbf9'},
+  sunset:    {name: 'שקיעה',   price: 320,  body: 'sunset',  belly: '#ffe0c0', horn: '#fff',    foot: '#cc4400', cheek: '#ff006e'},
+  forest:    {name: 'יער',     price: 350,  body: '#2d6a4f', belly: '#74c69d', horn: '#ffd23f', foot: '#1b4332', cheek: '#ff6b35'},
+  rainbow:   {name: 'קשת',     price: 400,  body: 'rainbow', belly: '#fff',    horn: '#fff',    foot: '#8338ec', cheek: '#ff69b4'},
+  gold:      {name: 'זהבי',    price: 500,  body: '#ffd700', belly: '#fff8dc', horn: '#fff',    foot: '#b8860b', cheek: '#ff6b35'},
+  silver:    {name: 'כסף',     price: 550,  body: '#c0c0c0', belly: '#f0f0f0', horn: '#fff',    foot: '#808080', cheek: '#a0e8ff'},
+  bronze:    {name: 'ברונזה',  price: 450,  body: '#cd7f32', belly: '#e8a875', horn: '#fff',    foot: '#8b4513', cheek: '#ff6b35'},
+  panda:     {name: 'פנדה',    price: 600,  body: '#fff',    belly: '#fff',    horn: '#000',    foot: '#000',    cheek: '#000'},
+  ninja:     {name: "נינג'ה",  price: 650,  body: '#1a1a2e', belly: '#16213e', horn: '#ff006e', foot: '#0f0f1f', cheek: '#ff006e'},
+  ghost:     {name: 'רוח',     price: 700,  body: 'ghost',   belly: '#fff',    horn: '#fff',    foot: '#ccc',    cheek: '#a0e8ff'},
+  robot:     {name: 'רובוט',   price: 750,  body: '#778899', belly: '#b8c5d0', horn: '#ff006e', foot: '#445566', cheek: '#00bbf9'},
+  alien:     {name: 'חייזר',   price: 800,  body: '#80ed99', belly: '#c0f8d0', horn: '#ff00ff', foot: '#40a060', cheek: '#ff00ff'},
+  fire:      {name: 'אש',      price: 850,  body: 'fire',    belly: '#ffd23f', horn: '#ff006e', foot: '#cc0000', cheek: '#ffd23f'},
+  ice:       {name: 'קרח',     price: 900,  body: 'ice',     belly: '#fff',    horn: '#a0e8ff', foot: '#7fb5d6', cheek: '#a0e8ff'},
+  galaxy:    {name: 'גלקסיה',  price: 1000, body: 'galaxy',  belly: '#3a0ca3', horn: '#ffd700', foot: '#240046', cheek: '#ff006e'},
+  diamond:   {name: 'יהלום',   price: 1200, body: '#b5e2fa', belly: '#fff',    horn: '#fff',    foot: '#7fb5d6', cheek: '#a8dadc'},
+  unicorn:   {name: 'חד-קרן',  price: 1500, body: '#fff',    belly: '#ffe0f0', horn: 'rainbow', foot: '#ffafcc', cheek: '#ff69b4'},
+  princess:  {name: 'נסיכה',   price: 1800, body: '#ffafcc', belly: '#fff0f5', horn: '#ffd700', foot: '#d63384', cheek: '#ff006e'},
+  dragon:    {name: 'דרקון',   price: 2000, body: '#8b0000', belly: '#ff6b35', horn: '#ffd700', foot: '#4a0000', cheek: '#ffd23f'},
+  cosmic:    {name: 'קוסמי',   price: 2500, body: 'cosmic',  belly: '#240046', horn: '#ff00ff', foot: '#100020', cheek: '#00ffff'},
+};
+
+// Persistent state (saved to localStorage)
+let saveData = loadSave();
+
+function loadSave() {
+  try {
+    const data = JSON.parse(localStorage.getItem('dori_game_save') || '{}');
+    return {
+      wallet: data.wallet || 0,
+      owned: data.owned || ['purple'],
+      selected: data.selected || 'purple'
+    };
+  } catch(e) {
+    return { wallet: 0, owned: ['purple'], selected: 'purple' };
+  }
+}
+function saveGame() {
+  localStorage.setItem('dori_game_save', JSON.stringify(saveData));
+  updateWalletDisplay();
+}
+function updateWalletDisplay() {
+  const el1 = document.getElementById('walletDisplay');
+  const el2 = document.getElementById('walletShop');
+  if (el1) el1.textContent = saveData.wallet;
+  if (el2) el2.textContent = saveData.wallet;
+}
+
+// Player (cute monster)
+const player = {
+  x: 100, y: 300, w: 50, h: 55,
+  vx: 0, vy: 0,
+  speed: 2.8,
+  accel: 0.2,
+  jumpPower: 15,
+  onGround: false,
+  facing: 1, // 1 = right, -1 = left
+  animFrame: 0,
+  invincible: 0
+};
+
+const gravity = 0.65;
+const friction = 0.6;
+
+// Keys
+const keys = {};
+document.addEventListener('keydown', e => {
+  keys[e.key] = true;
+  if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+    e.preventDefault();
+  }
+});
+document.addEventListener('keyup', e => { keys[e.key] = false; });
+
+// Platforms
+let platforms = [];
+let coins = [];
+let stars = [];
+let obstacles = [];
+let wizard = null;
+let goal = null;
+let particles = [];
+
+function buildLevel(lvl) {
+  platforms = [];
+  coins = [];
+  stars = [];
+  obstacles = [];
+  wizard = null;
+  goal = null;
+
+  if (lvl === 1) {
+    // EASY - Ages 3-6: continuous ground, low platforms, easy coins, no fire, no wizard
+    levelWidth = 2400;
+    platforms = [
+      {x: 0, y: 450, w: 2400, h: 50, color: '#5a9e3a'},
+      {x: 350, y: 380, w: 150, h: 20, color: '#8b5a2b'},
+      {x: 650, y: 380, w: 150, h: 20, color: '#8b5a2b'},
+      {x: 950, y: 380, w: 150, h: 20, color: '#8b5a2b'},
+      {x: 1300, y: 380, w: 150, h: 20, color: '#8b5a2b'},
+      {x: 1600, y: 380, w: 150, h: 20, color: '#8b5a2b'},
+      {x: 1900, y: 380, w: 150, h: 20, color: '#8b5a2b'},
+    ];
+    coins = [
+      {x: 200, y: 410, collected: false},
+      {x: 425, y: 350, collected: false},
+      {x: 550, y: 410, collected: false},
+      {x: 725, y: 350, collected: false},
+      {x: 850, y: 410, collected: false},
+      {x: 1025, y: 350, collected: false},
+      {x: 1200, y: 410, collected: false},
+      {x: 1375, y: 350, collected: false},
+      {x: 1500, y: 410, collected: false},
+      {x: 1675, y: 350, collected: false},
+      {x: 1800, y: 410, collected: false},
+      {x: 1975, y: 350, collected: false},
+      {x: 2150, y: 410, collected: false},
+    ];
+    stars = [
+      {x: 425, y: 320, collected: false},
+      {x: 1025, y: 320, collected: false},
+      {x: 1675, y: 320, collected: false},
+    ];
+    // No obstacles, no wizard - just reach the goal!
+    goal = {x: 2280, y: 380, w: 50, h: 70};
+  }
+  else if (lvl === 2) {
+    // MEDIUM - Ages 7-10: small gaps, low platforms, slow enemies, weak wizard
+    levelWidth = 2600;
+    platforms = [
+      {x: 0, y: 450, w: 700, h: 50, color: '#5a9e3a'},
+      {x: 770, y: 450, w: 600, h: 50, color: '#5a9e3a'},
+      {x: 1440, y: 450, w: 600, h: 50, color: '#5a9e3a'},
+      {x: 2110, y: 450, w: 490, h: 50, color: '#5a9e3a'},
+      {x: 300, y: 370, w: 150, h: 20, color: '#8b5a2b'},
+      {x: 550, y: 370, w: 150, h: 20, color: '#8b5a2b'},
+      {x: 900, y: 370, w: 150, h: 20, color: '#8b5a2b'},
+      {x: 1150, y: 370, w: 150, h: 20, color: '#8b5a2b'},
+      {x: 1500, y: 370, w: 150, h: 20, color: '#8b5a2b'},
+      {x: 1750, y: 370, w: 150, h: 20, color: '#8b5a2b'},
+      {x: 2150, y: 370, w: 150, h: 20, color: '#8b5a2b'},
+    ];
+    coins = [
+      {x: 200, y: 410, collected: false},
+      {x: 375, y: 340, collected: false},
+      {x: 500, y: 410, collected: false},
+      {x: 625, y: 340, collected: false},
+      {x: 850, y: 410, collected: false},
+      {x: 975, y: 340, collected: false},
+      {x: 1100, y: 410, collected: false},
+      {x: 1225, y: 340, collected: false},
+      {x: 1550, y: 340, collected: false},
+      {x: 1700, y: 410, collected: false},
+      {x: 1825, y: 340, collected: false},
+      {x: 2225, y: 340, collected: false},
+      {x: 2400, y: 410, collected: false},
+    ];
+    stars = [
+      {x: 375, y: 320, collected: false},
+      {x: 975, y: 320, collected: false},
+      {x: 1550, y: 320, collected: false},
+      {x: 2225, y: 320, collected: false},
+    ];
+    obstacles = [
+      {x: 1300, y: 420, w: 25, h: 30, type: 'spike'},
+      {x: 1900, y: 410, w: 35, h: 35, type: 'fire', vx: -1, range: [1850, 2000]},
+    ];
+    wizard = {
+      x: 2350, y: 380, w: 60, h: 70,
+      hp: 1, vx: 0.8,
+      range: [2250, 2500], hitTimer: 0, defeated: false
+    };
+    goal = {x: 2530, y: 380, w: 50, h: 70};
+  }
+  else if (lvl === 3) {
+    // HARD - Ages 11-14: some gaps, mixed obstacles, full wizard
+    levelWidth = 2900;
+    platforms = [
+      {x: 0, y: 450, w: 550, h: 50, color: '#5a9e3a'},
+      {x: 680, y: 450, w: 450, h: 50, color: '#5a9e3a'},
+      {x: 1230, y: 450, w: 450, h: 50, color: '#5a9e3a'},
+      {x: 1780, y: 450, w: 450, h: 50, color: '#5a9e3a'},
+      {x: 2330, y: 450, w: 570, h: 50, color: '#5a9e3a'},
+      // Floating
+      {x: 280, y: 360, w: 110, h: 20, color: '#8b5a2b'},
+      {x: 460, y: 290, w: 110, h: 20, color: '#8b5a2b'},
+      {x: 700, y: 330, w: 110, h: 20, color: '#8b5a2b'},
+      {x: 900, y: 260, w: 110, h: 20, color: '#8b5a2b'},
+      {x: 1250, y: 330, w: 110, h: 20, color: '#8b5a2b'},
+      {x: 1450, y: 260, w: 110, h: 20, color: '#8b5a2b'},
+      {x: 1800, y: 330, w: 110, h: 20, color: '#8b5a2b'},
+      {x: 2000, y: 260, w: 110, h: 20, color: '#8b5a2b'},
+      {x: 2350, y: 340, w: 120, h: 20, color: '#8b5a2b'},
+      {x: 2550, y: 280, w: 120, h: 20, color: '#8b5a2b'},
+    ];
+    coins = [
+      {x: 200, y: 410, collected: false},
+      {x: 335, y: 320, collected: false},
+      {x: 515, y: 250, collected: false},
+      {x: 755, y: 290, collected: false},
+      {x: 955, y: 220, collected: false},
+      {x: 1100, y: 410, collected: false},
+      {x: 1305, y: 290, collected: false},
+      {x: 1505, y: 220, collected: false},
+      {x: 1650, y: 410, collected: false},
+      {x: 1855, y: 290, collected: false},
+      {x: 2055, y: 220, collected: false},
+      {x: 2200, y: 410, collected: false},
+      {x: 2410, y: 300, collected: false},
+      {x: 2610, y: 240, collected: false},
+    ];
+    stars = [
+      {x: 515, y: 220, collected: false},
+      {x: 955, y: 190, collected: false},
+      {x: 1505, y: 190, collected: false},
+      {x: 2055, y: 190, collected: false},
+      {x: 2610, y: 210, collected: false},
+    ];
+    obstacles = [
+      {x: 350, y: 420, w: 25, h: 30, type: 'spike'},
+      {x: 1400, y: 420, w: 25, h: 30, type: 'spike'},
+      {x: 1950, y: 420, w: 25, h: 30, type: 'spike'},
+      {x: 1300, y: 410, w: 35, h: 35, type: 'fire', vx: -1.2, range: [1250, 1400]},
+      {x: 1850, y: 410, w: 35, h: 35, type: 'fire', vx: 1.2, range: [1800, 1950]},
+    ];
+    wizard = {
+      x: 2700, y: 380, w: 60, h: 70,
+      hp: 2, vx: 1.3,
+      range: [2600, 2820], hitTimer: 0, defeated: false
+    };
+    goal = {x: 2840, y: 380, w: 50, h: 70};
+  }
+  else if (lvl === 4) {
+    // BOSS - Arena fight (easier wizard, fewer obstacles)
+    levelWidth = 1200;
+    platforms = [
+      {x: 0, y: 450, w: 1200, h: 50, color: '#6a4c93'},
+      // Boss arena platforms for jumping
+      {x: 100, y: 360, w: 180, h: 20, color: '#9d4edd'},
+      {x: 380, y: 300, w: 180, h: 20, color: '#9d4edd'},
+      {x: 640, y: 300, w: 180, h: 20, color: '#9d4edd'},
+      {x: 920, y: 360, w: 180, h: 20, color: '#9d4edd'},
+    ];
+    coins = [
+      {x: 190, y: 320, collected: false},
+      {x: 470, y: 260, collected: false},
+      {x: 600, y: 410, collected: false},
+      {x: 730, y: 260, collected: false},
+      {x: 1010, y: 320, collected: false},
+    ];
+    stars = [
+      {x: 470, y: 220, collected: false},
+      {x: 730, y: 220, collected: false},
+    ];
+    obstacles = [
+      {x: 580, y: 410, w: 35, h: 35, type: 'fire', vx: -1.5, range: [400, 800]},
+    ];
+    wizard = {
+      x: 550, y: 380, w: 70, h: 80,
+      hp: 3, vx: 1.8,
+      range: [200, 950], hitTimer: 0, defeated: false
+    };
+    goal = {x: 1100, y: 380, w: 50, h: 70};
+  }
+}
+
+let currentLevel = 1;
+function startGame(lvl, isTraining) {
+  if (lvl) currentLevel = lvl;
+  trainingMode = !!isTraining;
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('trainingScreen').classList.add('hidden');
+  document.getElementById('shopScreen').classList.add('hidden');
+  document.getElementById('winScreen').classList.add('hidden');
+  document.getElementById('loseScreen').classList.add('hidden');
+  buildLevel(currentLevel);
+  resetPlayer();
+  score = 0;
+  lives = trainingMode ? Infinity : 3;
+  const names = {1: 'שלב 1 - קל', 2: 'שלב 2 - בינוני', 3: 'שלב 3 - קשה', 4: 'שלב בוס 👑'};
+  document.getElementById('level').textContent = (trainingMode ? '🏋️ אימון - ' : '') + names[currentLevel];
+  updateHUD();
+  gameRunning = true;
+}
+
+function backToMenu() {
+  gameRunning = false;
+  document.getElementById('winScreen').classList.add('hidden');
+  document.getElementById('loseScreen').classList.add('hidden');
+  document.getElementById('trainingScreen').classList.add('hidden');
+  document.getElementById('shopScreen').classList.add('hidden');
+  document.getElementById('startScreen').classList.remove('hidden');
+  updateWalletDisplay();
+}
+
+function openTraining() {
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('trainingScreen').classList.remove('hidden');
+}
+
+function openShop() {
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('shopScreen').classList.remove('hidden');
+  renderShop();
+  updateWalletDisplay();
+}
+
+function renderShop() {
+  const grid = document.getElementById('shopGrid');
+  grid.innerHTML = '';
+  for (const [key, m] of Object.entries(MONSTERS)) {
+    const owned = saveData.owned.includes(key);
+    const selected = saveData.selected === key;
+    const card = document.createElement('div');
+    card.className = 'monster-card' + (owned ? ' owned' : ' locked') + (selected ? ' selected' : '');
+    const canvasId = 'mp_' + key;
+    card.innerHTML = `
+      <canvas id="${canvasId}" class="monster-preview" width="70" height="70"></canvas>
+      <div class="monster-name">${m.name}</div>
+      <div class="monster-price">${m.price === 0 ? 'חינם' : '💰 ' + m.price}</div>
+      ${ selected ? '<button class="monster-action equipped">✓ בשימוש</button>' :
+         owned ? `<button class="monster-action select" onclick="selectMonster('${key}')">בחרי</button>` :
+         `<button class="monster-action buy" onclick="buyMonster('${key}')" ${saveData.wallet < m.price ? 'disabled' : ''}>קני</button>` }
+    `;
+    grid.appendChild(card);
+    // Draw preview
+    setTimeout(() => {
+      const c = document.getElementById(canvasId);
+      if (c) drawMonsterPreview(c, m);
+    }, 0);
+  }
+}
+
+function buyMonster(key) {
+  const m = MONSTERS[key];
+  if (saveData.wallet >= m.price && !saveData.owned.includes(key)) {
+    saveData.wallet -= m.price;
+    saveData.owned.push(key);
+    saveData.selected = key;
+    saveGame();
+    renderShop();
+  }
+}
+
+function selectMonster(key) {
+  if (saveData.owned.includes(key)) {
+    saveData.selected = key;
+    saveGame();
+    renderShop();
+  }
+}
+
+function drawMonsterPreview(canvas, monster) {
+  const cx = canvas.getContext('2d');
+  cx.clearRect(0, 0, 70, 70);
+  cx.save();
+  cx.translate(35, 38);
+  cx.scale(0.85, 0.85);
+  drawMonsterShape(cx, monster, 0);
+  cx.restore();
+}
+
+function resetPlayer() {
+  player.x = 100;
+  player.y = 300;
+  player.vx = 0;
+  player.vy = 0;
+  player.invincible = 0;
+  cameraX = 0;
+}
+
+function resetGame() {
+  document.getElementById('winScreen').classList.add('hidden');
+  document.getElementById('loseScreen').classList.add('hidden');
+  startGame(currentLevel);
+}
+
+function updateHUD() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('lives').textContent = trainingMode ? '∞' : lives;
+}
+
+function rectsCollide(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+function addParticles(x, y, color, count = 8) {
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x, y,
+      vx: (Math.random() - 0.5) * 6,
+      vy: (Math.random() - 0.5) * 6 - 2,
+      life: 30,
+      color,
+      size: 3 + Math.random() * 3
+    });
+  }
+}
+
+function update() {
+  if (!gameRunning) return;
+
+  // Input - gradual acceleration for better control
+  if (keys['ArrowLeft']) {
+    player.vx -= player.accel;
+    if (player.vx < -player.speed) player.vx = -player.speed;
+    player.facing = -1;
+  } else if (keys['ArrowRight']) {
+    player.vx += player.accel;
+    if (player.vx > player.speed) player.vx = player.speed;
+    player.facing = 1;
+  } else {
+    player.vx *= friction;
+    if (Math.abs(player.vx) < 0.15) player.vx = 0;
+  }
+
+  if ((keys['ArrowUp'] || keys[' ']) && player.onGround) {
+    player.vy = -player.jumpPower;
+    player.onGround = false;
+  }
+
+  // Physics
+  player.vy += gravity;
+  if (player.vy > 15) player.vy = 15;
+
+  player.x += player.vx;
+
+  // Horizontal collisions
+  for (const p of platforms) {
+    if (rectsCollide(player, p)) {
+      if (player.vx > 0) player.x = p.x - player.w;
+      else if (player.vx < 0) player.x = p.x + p.w;
+      player.vx = 0;
+    }
+  }
+
+  player.y += player.vy;
+  player.onGround = false;
+
+  // Vertical collisions
+  for (const p of platforms) {
+    if (rectsCollide(player, p)) {
+      if (player.vy > 0) {
+        player.y = p.y - player.h;
+        player.vy = 0;
+        player.onGround = true;
+      } else if (player.vy < 0) {
+        player.y = p.y + p.h;
+        player.vy = 0;
+      }
+    }
+  }
+
+  // Bounds
+  if (player.x < 0) player.x = 0;
+  if (player.x + player.w > levelWidth) player.x = levelWidth - player.w;
+
+  // Fall off
+  if (player.y > H + 100) {
+    loseLife();
+  }
+
+  // Animate
+  player.animFrame += 0.2;
+
+  // Camera
+  cameraX = player.x - W / 2 + player.w / 2;
+  if (cameraX < 0) cameraX = 0;
+  if (cameraX > levelWidth - W) cameraX = levelWidth - W;
+
+  // Coins
+  for (const c of coins) {
+    if (!c.collected && rectsCollide(player, {x: c.x - 12, y: c.y - 12, w: 24, h: 24})) {
+      c.collected = true;
+      score += 10;
+      addParticles(c.x, c.y, '#ffd700', 10);
+      updateHUD();
+    }
+  }
+
+  // Stars
+  for (const s of stars) {
+    if (!s.collected && rectsCollide(player, {x: s.x - 18, y: s.y - 18, w: 36, h: 36})) {
+      s.collected = true;
+      score += 50;
+      addParticles(s.x, s.y, '#ff69b4', 15);
+      updateHUD();
+    }
+  }
+
+  // Obstacles
+  if (player.invincible > 0) player.invincible--;
+  for (const o of obstacles) {
+    if (o.type === 'fire') {
+      o.x += o.vx;
+      if (o.x < o.range[0] || o.x > o.range[1]) o.vx *= -1;
+    }
+    if (player.invincible === 0 && rectsCollide(player, o)) {
+      loseLife();
+    }
+  }
+
+  // Wizard
+  if (wizard && !wizard.defeated) {
+    wizard.x += wizard.vx;
+    if (wizard.x < wizard.range[0] || wizard.x > wizard.range[1]) wizard.vx *= -1;
+    if (wizard.hitTimer > 0) wizard.hitTimer--;
+
+    if (rectsCollide(player, wizard)) {
+      // Check if jumping on head
+      if (player.vy > 0 && player.y + player.h < wizard.y + 30) {
+        if (wizard.hitTimer === 0) {
+          wizard.hp--;
+          wizard.hitTimer = 60;
+          player.vy = -12;
+          addParticles(wizard.x + wizard.w/2, wizard.y, '#8338ec', 20);
+          score += 100;
+          updateHUD();
+          if (wizard.hp <= 0) {
+            wizard.defeated = true;
+            addParticles(wizard.x + wizard.w/2, wizard.y + wizard.h/2, '#ffd700', 40);
+          }
+        }
+      } else if (player.invincible === 0) {
+        loseLife();
+      }
+    }
+  }
+
+  // Goal - reach end (after defeating wizard if there is one)
+  if (goal && rectsCollide(player, goal)) {
+    if (!wizard || wizard.defeated) {
+      winGame();
+    }
+  }
+
+  // Particles
+  particles = particles.filter(p => {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.3;
+    p.life--;
+    return p.life > 0;
+  });
+}
+
+function loseLife() {
+  if (trainingMode) {
+    player.invincible = 60;
+    addParticles(player.x + player.w/2, player.y + player.h/2, '#ff0000', 10);
+    resetPlayer();
+    return;
+  }
+  lives--;
+  updateHUD();
+  player.invincible = 90;
+  addParticles(player.x + player.w/2, player.y + player.h/2, '#ff0000', 15);
+  if (lives <= 0) {
+    gameRunning = false;
+    document.getElementById('loseScreen').classList.remove('hidden');
+  } else {
+    resetPlayer();
+  }
+}
+
+function winGame() {
+  gameRunning = false;
+  if (!trainingMode) {
+    saveData.wallet += score;
+    saveGame();
+  }
+  document.getElementById('finalScore').textContent = score;
+  const earnedEl = document.getElementById('earnedDisplay');
+  if (earnedEl) earnedEl.textContent = trainingMode ? '(אימון - בלי כסף)' : `+${score} 💰 נוסף לארנק!`;
+  document.getElementById('winScreen').classList.remove('hidden');
+}
+
+// Drawing
+function drawBackground() {
+  // Sky gradient already on canvas, draw clouds and hills
+  ctx.save();
+  // Distant hills (parallax slow)
+  const offsetSlow = cameraX * 0.3;
+  ctx.fillStyle = '#7fb069';
+  for (let i = 0; i < 8; i++) {
+    const x = i * 500 - (offsetSlow % 500);
+    ctx.beginPath();
+    ctx.arc(x, 480, 200, Math.PI, 2 * Math.PI);
+    ctx.fill();
+  }
+  // Closer hills
+  const offsetMed = cameraX * 0.5;
+  ctx.fillStyle = '#5a9e3a';
+  for (let i = 0; i < 10; i++) {
+    const x = i * 400 - (offsetMed % 400);
+    ctx.beginPath();
+    ctx.arc(x, 500, 150, Math.PI, 2 * Math.PI);
+    ctx.fill();
+  }
+  // Clouds
+  const offsetCloud = cameraX * 0.2;
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  for (let i = 0; i < 8; i++) {
+    const x = (i * 350 - (offsetCloud % 350));
+    const y = 60 + (i % 3) * 30;
+    drawCloud(x, y);
+  }
+  // Sun
+  ctx.fillStyle = '#fff59d';
+  ctx.beginPath();
+  ctx.arc(W - 80, 80, 40, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawCloud(x, y) {
+  ctx.beginPath();
+  ctx.arc(x, y, 20, 0, Math.PI * 2);
+  ctx.arc(x + 25, y - 5, 25, 0, Math.PI * 2);
+  ctx.arc(x + 50, y, 20, 0, Math.PI * 2);
+  ctx.arc(x + 25, y + 10, 22, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function getBodyFill(c, body) {
+  if (body === 'rainbow') {
+    const g = c.createLinearGradient(-25, -22, 25, 32);
+    g.addColorStop(0, '#ff006e'); g.addColorStop(0.25, '#ffbe0b');
+    g.addColorStop(0.5, '#8ac926'); g.addColorStop(0.75, '#3a86ff');
+    g.addColorStop(1, '#8338ec');
+    return g;
+  }
+  if (body === 'ocean') {
+    const g = c.createLinearGradient(0, -22, 0, 32);
+    g.addColorStop(0, '#00bbf9'); g.addColorStop(0.5, '#0077b6'); g.addColorStop(1, '#03045e');
+    return g;
+  }
+  if (body === 'sunset') {
+    const g = c.createLinearGradient(0, -22, 0, 32);
+    g.addColorStop(0, '#ffd23f'); g.addColorStop(0.5, '#ff6b35'); g.addColorStop(1, '#c1121f');
+    return g;
+  }
+  if (body === 'fire') {
+    const g = c.createRadialGradient(0, 5, 5, 0, 5, 28);
+    g.addColorStop(0, '#ffd23f'); g.addColorStop(0.5, '#ff6b35'); g.addColorStop(1, '#c1121f');
+    return g;
+  }
+  if (body === 'ice') {
+    const g = c.createLinearGradient(0, -22, 0, 32);
+    g.addColorStop(0, '#fff'); g.addColorStop(0.5, '#a0e8ff'); g.addColorStop(1, '#3a86ff');
+    return g;
+  }
+  if (body === 'galaxy') {
+    const g = c.createRadialGradient(0, 5, 3, 0, 5, 28);
+    g.addColorStop(0, '#8338ec'); g.addColorStop(0.5, '#3a0ca3'); g.addColorStop(1, '#10002b');
+    return g;
+  }
+  if (body === 'cosmic') {
+    const g = c.createRadialGradient(-5, 0, 2, 0, 5, 30);
+    g.addColorStop(0, '#ff00ff'); g.addColorStop(0.4, '#8338ec');
+    g.addColorStop(0.7, '#240046'); g.addColorStop(1, '#000');
+    return g;
+  }
+  if (body === 'candy') {
+    const g = c.createLinearGradient(-25, 0, 25, 0);
+    g.addColorStop(0, '#ff006e'); g.addColorStop(0.25, '#fff');
+    g.addColorStop(0.5, '#ff006e'); g.addColorStop(0.75, '#fff');
+    g.addColorStop(1, '#ff006e');
+    return g;
+  }
+  if (body === 'ghost') {
+    return 'rgba(255,255,255,0.85)';
+  }
+  return body;
+}
+
+function drawMonsterShape(c, m, time) {
+  // Body
+  c.fillStyle = getBodyFill(c, m.body);
+  c.beginPath();
+  c.ellipse(0, 5, 25, 27, 0, 0, Math.PI * 2);
+  c.fill();
+
+  // Galaxy/cosmic: add tiny stars on body
+  if (m.body === 'galaxy' || m.body === 'cosmic') {
+    c.fillStyle = '#fff';
+    const t = (time || 0) * 0.5;
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.2 + t;
+      const r = 12 + (i % 2) * 6;
+      const sx = Math.cos(a) * r;
+      const sy = Math.sin(a) * r + 5;
+      c.beginPath();
+      c.arc(sx, sy, 1.2, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+
+  // Panda: black eye patches and ears
+  if (m.name === 'פנדה') {
+    c.fillStyle = '#000';
+    c.beginPath();
+    c.ellipse(-10, -5, 7, 6, 0, 0, Math.PI * 2);
+    c.ellipse(10, -5, 7, 6, 0, 0, Math.PI * 2);
+    c.fill();
+    // ears
+    c.beginPath();
+    c.arc(-18, -20, 6, 0, Math.PI * 2);
+    c.arc(18, -20, 6, 0, Math.PI * 2);
+    c.fill();
+  }
+
+  // Robot: bolts and antenna
+  if (m.name === 'רובוט') {
+    c.fillStyle = '#ff006e';
+    c.beginPath();
+    c.arc(0, -30, 3, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = '#445566';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(0, -25); c.lineTo(0, -18);
+    c.stroke();
+    // bolts
+    c.fillStyle = '#dde';
+    c.beginPath();
+    c.arc(-18, 10, 2, 0, Math.PI * 2);
+    c.arc(18, 10, 2, 0, Math.PI * 2);
+    c.fill();
+  }
+
+  // Belly
+  c.fillStyle = m.belly;
+  c.beginPath();
+  c.ellipse(0, 15, 15, 12, 0, 0, Math.PI * 2);
+  c.fill();
+
+  // Feet
+  c.fillStyle = m.foot;
+  c.beginPath();
+  c.ellipse(-12, 28, 8, 5, 0, 0, Math.PI * 2);
+  c.ellipse(12, 28, 8, 5, 0, 0, Math.PI * 2);
+  c.fill();
+
+  // Horns
+  if (m.horn === 'rainbow') {
+    const g = c.createLinearGradient(0, -28, 0, -18);
+    g.addColorStop(0, '#ff006e'); g.addColorStop(0.5, '#ffbe0b'); g.addColorStop(1, '#3a86ff');
+    c.fillStyle = g;
+  } else {
+    c.fillStyle = m.horn;
+  }
+  c.beginPath();
+  c.moveTo(-15, -18);
+  c.lineTo(-10, -28);
+  c.lineTo(-5, -18);
+  c.moveTo(15, -18);
+  c.lineTo(10, -28);
+  c.lineTo(5, -18);
+  c.fill();
+
+  // Princess: crown
+  if (m.name === 'נסיכה') {
+    c.fillStyle = '#ffd700';
+    c.beginPath();
+    c.moveTo(-12, -22); c.lineTo(-12, -30);
+    c.lineTo(-6, -25); c.lineTo(0, -32);
+    c.lineTo(6, -25); c.lineTo(12, -30);
+    c.lineTo(12, -22);
+    c.closePath();
+    c.fill();
+    c.fillStyle = '#ff006e';
+    c.beginPath();
+    c.arc(0, -28, 2, 0, Math.PI * 2);
+    c.fill();
+  }
+  // Unicorn: rainbow mane
+  if (m.name === 'חד-קרן') {
+    const colors = ['#ff006e', '#ffbe0b', '#8ac926', '#3a86ff', '#8338ec'];
+    for (let i = 0; i < colors.length; i++) {
+      c.fillStyle = colors[i];
+      c.beginPath();
+      c.arc(-20 + i * 3, -15 + i * 2, 4, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+  // Dragon: wings
+  if (m.name === 'דרקון') {
+    c.fillStyle = '#4a0000';
+    c.beginPath();
+    c.moveTo(-22, 0); c.lineTo(-35, -10); c.lineTo(-30, 5); c.lineTo(-22, 8);
+    c.closePath();
+    c.fill();
+    c.beginPath();
+    c.moveTo(22, 0); c.lineTo(35, -10); c.lineTo(30, 5); c.lineTo(22, 8);
+    c.closePath();
+    c.fill();
+  }
+
+  // Eyes
+  c.fillStyle = 'white';
+  c.beginPath();
+  c.arc(-8, -5, 8, 0, Math.PI * 2);
+  c.arc(8, -5, 8, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = 'black';
+  c.beginPath();
+  c.arc(-6, -3, 4, 0, Math.PI * 2);
+  c.arc(10, -3, 4, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = 'white';
+  c.beginPath();
+  c.arc(-5, -5, 1.5, 0, Math.PI * 2);
+  c.arc(11, -5, 1.5, 0, Math.PI * 2);
+  c.fill();
+
+  // Smile
+  c.strokeStyle = '#3a0ca3';
+  c.lineWidth = 2;
+  c.beginPath();
+  c.arc(0, 8, 6, 0.1 * Math.PI, 0.9 * Math.PI);
+  c.stroke();
+
+  // Cheeks
+  c.fillStyle = m.cheek;
+  c.globalAlpha = 0.6;
+  c.beginPath();
+  c.arc(-12, 5, 3, 0, Math.PI * 2);
+  c.arc(12, 5, 3, 0, Math.PI * 2);
+  c.fill();
+  c.globalAlpha = 1;
+}
+
+function drawPlayer() {
+  const x = player.x - cameraX;
+  const y = player.y;
+  const bounce = player.onGround ? Math.sin(player.animFrame) * 2 : 0;
+
+  if (player.invincible > 0 && Math.floor(player.invincible / 5) % 2 === 0) return;
+
+  const monster = MONSTERS[saveData.selected] || MONSTERS.purple;
+
+  ctx.save();
+  ctx.translate(x + player.w/2, y + player.h/2 + bounce);
+  ctx.scale(player.facing, 1);
+  drawMonsterShape(ctx, monster, player.animFrame);
+  ctx.restore();
+}
+
+function drawPlatforms() {
+  for (const p of platforms) {
+    const x = p.x - cameraX;
+    if (x + p.w < 0 || x > W) continue;
+    ctx.fillStyle = p.color;
+    ctx.fillRect(x, p.y, p.w, p.h);
+    // Top highlight
+    if (p.color === '#5a9e3a') {
+      ctx.fillStyle = '#7fc25c';
+      ctx.fillRect(x, p.y, p.w, 8);
+    } else {
+      ctx.fillStyle = '#a87241';
+      ctx.fillRect(x, p.y, p.w, 5);
+    }
+  }
+}
+
+function drawCoins() {
+  for (const c of coins) {
+    if (c.collected) continue;
+    const x = c.x - cameraX;
+    if (x < -30 || x > W + 30) continue;
+    const wobble = Math.sin(Date.now() / 200 + c.x) * 3;
+    ctx.save();
+    ctx.translate(x, c.y + wobble);
+    ctx.fillStyle = '#ffd700';
+    ctx.beginPath();
+    ctx.arc(0, 0, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffed4e';
+    ctx.beginPath();
+    ctx.arc(-3, -3, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#b8860b';
+    ctx.font = 'bold 14px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('$', 0, 1);
+    ctx.restore();
+  }
+}
+
+function drawStars() {
+  for (const s of stars) {
+    if (s.collected) continue;
+    const x = s.x - cameraX;
+    if (x < -30 || x > W + 30) continue;
+    const rot = Date.now() / 500 + s.x;
+    ctx.save();
+    ctx.translate(x, s.y + Math.sin(Date.now() / 300 + s.x) * 4);
+    ctx.rotate(rot);
+    drawStar(0, 0, 5, 18, 8, '#ff69b4');
+    ctx.restore();
+  }
+}
+
+function drawStar(cx, cy, spikes, outerR, innerR, color) {
+  let rot = Math.PI / 2 * 3;
+  let x = cx, y = cy;
+  const step = Math.PI / spikes;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - outerR);
+  for (let i = 0; i < spikes; i++) {
+    x = cx + Math.cos(rot) * outerR;
+    y = cy + Math.sin(rot) * outerR;
+    ctx.lineTo(x, y);
+    rot += step;
+    x = cx + Math.cos(rot) * innerR;
+    y = cy + Math.sin(rot) * innerR;
+    ctx.lineTo(x, y);
+    rot += step;
+  }
+  ctx.lineTo(cx, cy - outerR);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+function drawObstacles() {
+  for (const o of obstacles) {
+    const x = o.x - cameraX;
+    if (x + o.w < 0 || x > W) continue;
+    if (o.type === 'spike') {
+      ctx.fillStyle = '#666';
+      ctx.beginPath();
+      ctx.moveTo(x, o.y + o.h);
+      ctx.lineTo(x + o.w/2, o.y);
+      ctx.lineTo(x + o.w, o.y + o.h);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#333';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    } else if (o.type === 'fire') {
+      ctx.save();
+      ctx.translate(x + o.w/2, o.y + o.h/2);
+      const flicker = Math.sin(Date.now() / 80) * 2;
+      // Outer fire
+      ctx.fillStyle = '#ff6b35';
+      ctx.beginPath();
+      ctx.arc(0, 0, 18 + flicker, 0, Math.PI * 2);
+      ctx.fill();
+      // Inner fire
+      ctx.fillStyle = '#ffd23f';
+      ctx.beginPath();
+      ctx.arc(0, 0, 11, 0, Math.PI * 2);
+      ctx.fill();
+      // Eyes
+      ctx.fillStyle = 'black';
+      ctx.beginPath();
+      ctx.arc(-5, -2, 2, 0, Math.PI * 2);
+      ctx.arc(5, -2, 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+}
+
+function drawWizard() {
+  if (!wizard) return;
+  const x = wizard.x - cameraX;
+  if (x + wizard.w < 0 || x > W) return;
+
+  if (wizard.defeated) {
+    // Show defeated wizard
+    ctx.save();
+    ctx.translate(x + wizard.w/2, wizard.y + wizard.h/2);
+    ctx.rotate(Math.PI / 2);
+    ctx.globalAlpha = 0.5;
+    drawWizardShape();
+    ctx.restore();
+    return;
+  }
+
+  ctx.save();
+  if (wizard.hitTimer > 0 && Math.floor(wizard.hitTimer / 5) % 2 === 0) {
+    ctx.globalAlpha = 0.5;
+  }
+  ctx.translate(x + wizard.w/2, wizard.y + wizard.h/2);
+  ctx.scale(wizard.vx > 0 ? 1 : -1, 1);
+  drawWizardShape();
+  ctx.restore();
+
+  // HP bar
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(x, wizard.y - 15, wizard.w, 8);
+  ctx.fillStyle = '#ff006e';
+  ctx.fillRect(x + 2, wizard.y - 13, (wizard.w - 4) * (wizard.hp / 3), 4);
+}
+
+function drawWizardShape() {
+  // Robe
+  ctx.fillStyle = '#3a0ca3';
+  ctx.beginPath();
+  ctx.moveTo(-25, 35);
+  ctx.lineTo(-20, -10);
+  ctx.lineTo(20, -10);
+  ctx.lineTo(25, 35);
+  ctx.closePath();
+  ctx.fill();
+  // Belt
+  ctx.fillStyle = '#ffd700';
+  ctx.fillRect(-22, 5, 44, 4);
+  // Head
+  ctx.fillStyle = '#c8a574';
+  ctx.beginPath();
+  ctx.arc(0, -15, 15, 0, Math.PI * 2);
+  ctx.fill();
+  // Hat
+  ctx.fillStyle = '#240046';
+  ctx.beginPath();
+  ctx.moveTo(-18, -25);
+  ctx.lineTo(0, -55);
+  ctx.lineTo(18, -25);
+  ctx.closePath();
+  ctx.fill();
+  // Hat tip
+  ctx.fillStyle = '#ffd700';
+  ctx.beginPath();
+  ctx.arc(0, -55, 3, 0, Math.PI * 2);
+  ctx.fill();
+  // Beard
+  ctx.fillStyle = '#e0e0e0';
+  ctx.beginPath();
+  ctx.ellipse(0, -5, 10, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Eyes (evil red)
+  ctx.fillStyle = '#ff006e';
+  ctx.beginPath();
+  ctx.arc(-5, -18, 2.5, 0, Math.PI * 2);
+  ctx.arc(5, -18, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  // Angry eyebrows
+  ctx.strokeStyle = '#333';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-9, -23);
+  ctx.lineTo(-2, -21);
+  ctx.moveTo(9, -23);
+  ctx.lineTo(2, -21);
+  ctx.stroke();
+  // Staff
+  ctx.strokeStyle = '#8b5a2b';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(22, -20);
+  ctx.lineTo(28, 30);
+  ctx.stroke();
+  ctx.fillStyle = '#00f5d4';
+  ctx.beginPath();
+  ctx.arc(22, -25, 6, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawGoal() {
+  if (!goal) return;
+  const x = goal.x - cameraX;
+  if (x < -50 || x > W + 50) return;
+  // Castle/portal goal
+  ctx.fillStyle = '#ffd700';
+  ctx.fillRect(x, goal.y, goal.w, goal.h);
+  ctx.fillStyle = '#ff006e';
+  ctx.fillRect(x + 5, goal.y + 5, goal.w - 10, goal.h - 10);
+  // Flag
+  ctx.fillStyle = '#3a86ff';
+  ctx.fillRect(x + goal.w/2 - 2, goal.y - 30, 4, 30);
+  ctx.beginPath();
+  ctx.moveTo(x + goal.w/2 + 2, goal.y - 30);
+  ctx.lineTo(x + goal.w/2 + 25, goal.y - 22);
+  ctx.lineTo(x + goal.w/2 + 2, goal.y - 14);
+  ctx.fillStyle = '#ff006e';
+  ctx.fill();
+  ctx.fillStyle = 'white';
+  ctx.font = 'bold 20px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('🏆', x + goal.w/2, goal.y + goal.h/2 + 7);
+}
+
+function drawParticles() {
+  for (const p of particles) {
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = p.life / 30;
+    ctx.beginPath();
+    ctx.arc(p.x - cameraX, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function render() {
+  ctx.clearRect(0, 0, W, H);
+  // Background fresh draw
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#87CEEB');
+  grad.addColorStop(0.6, '#98D8E8');
+  grad.addColorStop(1, '#B5E5C7');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  drawBackground();
+  drawPlatforms();
+  drawCoins();
+  drawStars();
+  drawObstacles();
+  drawWizard();
+  drawGoal();
+  drawPlayer();
+  drawParticles();
+}
+
+function loop() {
+  update();
+  render();
+  requestAnimationFrame(loop);
+}
+
+buildLevel(1);
+updateWalletDisplay();
+loop();
+</script>
+</body>
+</html>
